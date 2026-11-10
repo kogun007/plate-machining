@@ -96,7 +96,8 @@ docs/
 - Persistence: SQLite via Node's built-in `node:sqlite` (`DatabaseSync`), no external database or paid service.
 - Orders are saved to the database on submit and receive an acceptance number in the format `PM-YYMM-####`.
 - Orders remain editable while `payment_status = UNPAID` and status is `DRAFT / QUOTED / ACCEPTED`.
-- Customer dashboard: "Edit last order" (locked once processed/paid), "Enter new order", and a "Payment sent, attached proof" card that is disabled until the payments phase.
+- Customer dashboard: "Edit last order" (locked once processed/paid), "Enter new order", and "Payment sent, attached proof" — uploads a receipt (JPG/PNG/WEBP/GIF/PDF, max 5 MB) linked to the order; status moves to "proof submitted" and the order stays editable until payment is verified.
+- Quote details on screen can no longer be selected/copied; the JSON export button was removed.
 - The 3D plate preview and the `three.js` dependency were removed to keep the app lightweight.
 
 Still to come (see `docs/implementation-plan.md`): payment proof upload and verification, quotation PDF, WhatsApp/email dispatch, and the admin back-office panel. The review step still offers a JSON export of the order.
