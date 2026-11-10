@@ -1,11 +1,10 @@
 import React from 'react';
-import { Layers, FileText, Printer, HelpCircle, ShieldCheck } from 'lucide-react';
+import { Layers, FileText, Printer } from 'lucide-react';
 import { UNITS } from '../utils/costingCalculator';
 
 export default function Header({
   unit,
   onUnitChange,
-  orderNumber = 'ORD-2026-891',
   onOpenReference,
   onOpenSpecSheet
 }) {
@@ -62,26 +61,9 @@ export default function Header({
               >
                 Plate Machining Online Order
               </h1>
-              <span
-                style={{
-                  fontSize: '0.7rem',
-                  fontWeight: 700,
-                  padding: '0.15rem 0.45rem',
-                  background: 'rgba(56, 189, 248, 0.15)',
-                  color: 'var(--accent-cyan)',
-                  border: '1px solid rgba(56, 189, 248, 0.3)',
-                  borderRadius: 'var(--radius-full)'
-                }}
-              >
-                PORTAL
-              </span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-              <span>Job #{orderNumber}</span>
-              <span>•</span>
-              <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <ShieldCheck size={12} color="var(--accent-emerald)" /> ISO 9001 Toolroom Certified
-              </span>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+              Multi-plate order · prices in ₹
             </div>
           </div>
         </div>

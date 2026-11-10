@@ -32,57 +32,6 @@ export default function PlateViewer3D({
   const previousMousePositionRef = useRef({ x: 0, y: 0 });
   const cameraAngleRef = useRef({ theta: Math.PI / 4, phi: Math.PI / 6, radius: 450 });
 
-  // Generate procedural texture for grinding marks
-  const createGrindingTexture = (type) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = 512;
-    canvas.height = 512;
-    const ctx = canvas.getContext('2d');
-
-    ctx.fillStyle = '#999999';
-    ctx.fillRect(0, 0, 512, 512);
-
-    if (type === 'rotary') {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
-      ctx.lineWidth = 1;
-      for (let r = 10; r < 350; r += 4) {
-        ctx.beginPath();
-        ctx.arc(256, 256, r, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
-      for (let i = 0; i < 60; i++) {
-        const angle = (i * Math.PI) / 30;
-        ctx.beginPath();
-        ctx.moveTo(256, 256);
-        ctx.lineTo(256 + Math.cos(angle) * 256, 256 + Math.sin(angle) * 256);
-        ctx.stroke();
-      }
-    } else {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 1;
-      for (let y = 0; y < 512; y += 3) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(512, y);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.12)';
-      for (let y = 1; y < 512; y += 6) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(512, y);
-        ctx.stroke();
-      }
-    }
-
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(2, 2);
-    return texture;
-  };
-
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -215,15 +164,11 @@ export default function PlateViewer3D({
       metalness = 0.8;
     }
 
-    const grindingTexture = grindingRequired ? createGrindingTexture(grindingType) : null;
-
     const sideMaterial = new THREE.MeshStandardMaterial({ color, roughness, metalness });
     const topBottomMaterial = new THREE.MeshStandardMaterial({
       color: grindingRequired ? (material === 'Aluminium' ? 0xeef4fa : 0xa5b8cf) : color,
       roughness: grindingRequired ? 0.2 : roughness,
-      metalness: grindingRequired ? 0.9 : metalness,
-      bumpMap: grindingTexture,
-      bumpScale: grindingRequired ? 0.4 : 0
+      metalness: grindingRequired ? 0.9 : metalness
     });
 
     const materials = [
@@ -240,15 +185,6 @@ export default function PlateViewer3D({
     mesh.receiveShadow = true;
     scene.add(mesh);
     meshRef.current = mesh;
-
-    // Chamfer edge highlight
-    if (chamfer) {
-      const edges = new THREE.EdgesGeometry(geometry);
-      const lineMaterial = new THREE.LineBasicMaterial({ color: 0x38bdf8, linewidth: 2 });
-      const wireframe = new THREE.LineSegments(edges, lineMaterial);
-      mesh.add(wireframe);
-      chamferLinesRef.current = wireframe;
-    }
 
     // Outer Raw Stock Envelope (+5mm L, +5mm B, +2mm H allowance)
     if (showRawEnvelope) {
@@ -317,7 +253,7 @@ export default function PlateViewer3D({
       <div className="glass-panel-header" style={{ marginBottom: '0.75rem', paddingBottom: '0.65rem' }}>
         <div className="glass-panel-title">
           <Eye size={18} color="var(--accent-cyan)" />
-          <span>Interactive 3D CAD Plate View</span>
+          <span>Plate Preview (3D)</span>
         </div>
         <div className="viewport-overlay-controls" style={{ position: 'static' }}>
           <button
@@ -392,7 +328,7 @@ export default function PlateViewer3D({
         </div>
       </div>
       <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.5rem', textAlign: 'center' }}>
-        Solid: Final finish size • <span style={{ color: 'var(--accent-orange)' }}>Orange Wireframe: Raw blank size (+5mm L/B, +2mm H)</span>
+        Solid: finished size · <span style={{ color: 'var(--accent-orange)' }}>Orange outline: raw blank</span>
       </p>
     </div>
   );

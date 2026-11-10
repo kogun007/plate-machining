@@ -28,3 +28,4 @@ pnpm-debug.log*
 IMG_*.JPG
 IMG_*.jpg
 extracted_text_*.txt
+AI_prompts_*.txt

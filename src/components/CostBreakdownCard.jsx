@@ -24,7 +24,8 @@ export default function CostBreakdownCard({
   grindingAccuracy,
   quantity,
   onChangeQuantity,
-  onOpenSpecSheet
+  onOpenSpecSheet,
+  showActions = true
 }) {
   const [copied, setCopied] = useState(false);
   const [orderPlaced, setOrderPlaced] = useState(false);
@@ -75,7 +76,7 @@ export default function CostBreakdownCard({
         <div>
           <div className="glass-panel-title">
             <Calculator size={20} color="var(--accent-cyan)" />
-            <span>Instant Cost Estimator (Formula Ref: IMG_0671)</span>
+            <span>Plate Cost Breakdown</span>
           </div>
           <div className="glass-panel-subtitle">
             Includes default +5mm L, +5mm B, +2mm H raw cutting allowance
@@ -227,6 +228,7 @@ export default function CostBreakdownCard({
       </div>
 
       {/* Action Buttons */}
+      {showActions && (
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
         <button
           id="btn-place-order"
@@ -271,6 +273,7 @@ export default function CostBreakdownCard({
           </button>
         </div>
       </div>
+      )}
     </div>
   );
 }
