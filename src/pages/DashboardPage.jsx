@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
+import PaymentProofModal from '../components/order/PaymentProofModal';
 
 const money = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
 
@@ -26,13 +27,12 @@ export default function DashboardPage() {
 
   const [data, setData] = useState({ loading: true, last: null, editable: false, orders: [] });
   const [error, setError] = useState('');
+  const [proofOpen, setProofOpen] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-
+  const load = () => {
+    setData((prev) => ({ ...prev, loading: true }));
     Promise.all([api('/orders/last'), api('/orders')])
       .then(([last, list]) => {
-        if (cancelled) return;
         setData({
           loading: false,
           last: last.order,
@@ -41,14 +41,14 @@ export default function DashboardPage() {
         });
       })
       .catch((err) => {
-        if (cancelled) return;
         setError(err.message);
         setData((prev) => ({ ...prev, loading: false }));
       });
+  };
 
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleLogout = async () => {
@@ -100,10 +100,10 @@ export default function DashboardPage() {
             <span>Start a fresh multi-plate order</span>
           </button>
 
-          <button type="button" className="dash-card" disabled title="Available in the payments phase">
+          <button type="button" className="dash-card" disabled={!data.last} onClick={() => data.last && setProofOpen(true)}>
             <Upload size={22} color="var(--accent-emerald)" />
             <strong>Payment sent, attached proof</strong>
-            <span>Coming in the payments phase</span>
+            <span>{data.last ? `Attach receipt for ${data.last.acceptanceNo || data.last.customerOrderNo}` : 'No orders yet'}</span>
           </button>
         </div>
 
@@ -131,6 +131,7 @@ export default function DashboardPage() {
                     <th>Date</th>
                     <th>Plates</th>
                     <th>Total</th>
+                    <th>Payment</th>
                     <th>Status</th>
                   </tr>
                 </thead>
@@ -142,6 +143,11 @@ export default function DashboardPage() {
                       <td>{dateLabel(order.orderDate)}</td>
                       <td>{order.plateCount}</td>
                       <td className="mono">{money(order.total)}</td>
+                      <td>
+                        <span className={`status-pill status-pay-${(order.paymentStatus || 'UNPAID').toLowerCase().replace('_', '-')}`}>
+                          {order.paymentStatus || 'UNPAID'}
+                        </span>
+                      </td>
                       <td>
                         <span className={`status-pill status-${order.status.toLowerCase()}`}>
                           {order.status}
@@ -159,6 +165,13 @@ export default function DashboardPage() {
           <FileText size={13} /> Orders are saved to the local database.
         </p>
       </main>
+
+      <PaymentProofModal
+        isOpen={proofOpen}
+        onClose={() => setProofOpen(false)}
+        order={data.last}
+        onUploaded={() => load()}
+      />
     </div>
   );
 }

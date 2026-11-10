@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Download, LayoutDashboard } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, LayoutDashboard } from 'lucide-react';
 import Header from '../components/Header';
 import OrderHeader from '../components/order/OrderHeader';
 import PlateTabs from '../components/order/PlateTabs';
@@ -237,20 +237,6 @@ export default function NewOrderPage() {
     }
   };
 
-  const handleDownload = () => {
-    const payload = submitted
-      ? { ...submitted }
-      : { ...buildPayload(), orderTotal };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `order-${header.customerOrderNo || 'draft'}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-  };
 
   if (loading) return <div className="page-loading">Loading order…</div>;
 
@@ -287,10 +273,6 @@ export default function NewOrderPage() {
             </div>
 
             <div className="success-actions">
-              <button type="button" className="btn-secondary" onClick={handleDownload}>
-                <Download size={15} />
-                <span>Download JSON</span>
-              </button>
               <Link className="btn-primary" to="/">
                 <LayoutDashboard size={15} />
                 <span>Back to dashboard</span>
@@ -325,6 +307,11 @@ export default function NewOrderPage() {
             {isEdit
               ? `Editing order ${serverOrder?.acceptanceNo || serverOrder?.customerOrderNo || ''}`
               : 'New order'}
+            {serverOrder?.paymentStatus && (
+              <span className={`status-pill status-pay-${serverOrder.paymentStatus.toLowerCase().replace('_', '-')}`} style={{ marginLeft: '0.5rem' }}>
+                {serverOrder.paymentStatus}
+              </span>
+            )}
           </span>
         </div>
 
@@ -413,7 +400,6 @@ export default function NewOrderPage() {
         unit={unit}
         rows={rows}
         total={orderTotal}
-        onDownload={handleDownload}
         onSubmit={handleSubmit}
         busy={busy}
         error={submitError}

@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS audit_events (
 );
 
 CREATE INDEX IF NOT EXISTS idx_orders_org ON orders(customer_org_id, created_at);
-CREATE INDEX IF NOT EXISTS idx_plates_order ON plates(order_id);
+CREATE INDEX IF NOT EXISTS idx_plates_order ON plates(order_id);\n\nCREATE TABLE IF NOT EXISTS payments (\n  id                TEXT PRIMARY KEY,\n  order_id          TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,\n  uploaded_by       TEXT NOT NULL REFERENCES users(id),\n  amount            INTEGER NOT NULL DEFAULT 0,\n  method            TEXT NOT NULL DEFAULT 'bank_transfer',\n  reference         TEXT,\n  file_path         TEXT NOT NULL,\n  file_name         TEXT NOT NULL,\n  file_mime         TEXT,\n  file_size         INTEGER NOT NULL DEFAULT 0,\n  status            TEXT NOT NULL DEFAULT 'SUBMITTED',\n  verified_by       TEXT REFERENCES users(id),\n  verified_at       TEXT,\n  rejection_reason  TEXT,\n  created_at        TEXT NOT NULL,\n  updated_at        TEXT NOT NULL\n);\n\nCREATE INDEX IF NOT EXISTS idx_payments_order ON payments(order_id, created_at);
 `);
 
 export const now = () => new Date().toISOString();

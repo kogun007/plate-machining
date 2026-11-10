@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Download, Send } from 'lucide-react';
+import { X, Send } from 'lucide-react';
 import { MATERIALS } from '../../utils/costingCalculator';
 
 const money = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
@@ -12,7 +12,6 @@ export default function OrderReviewModal({
   unit,
   rows,
   total,
-  onDownload,
   onSubmit,
   busy = false,
   error = ''
@@ -90,10 +89,6 @@ export default function OrderReviewModal({
         <div className="review-actions">
           <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
             Back to order
-          </button>
-          <button type="button" className="btn-secondary" onClick={onDownload} disabled={busy}>
-            <Download size={15} />
-            <span>JSON</span>
           </button>
           <button type="button" className="btn-primary" onClick={onSubmit} disabled={busy}>
             <Send size={15} />

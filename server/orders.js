@@ -76,7 +76,8 @@ function getOrderOrThrow(user, id) {
 }
 
 const isEditable = (order) =>
-  order.payment_status === 'UNPAID' && EDITABLE_STATUSES.includes(order.status);
+  ['UNPAID', 'PROOF_SUBMITTED'].includes(order.payment_status) &&
+  EDITABLE_STATUSES.includes(order.status);
 
 function nextAcceptanceNo() {
   const d = new Date();
