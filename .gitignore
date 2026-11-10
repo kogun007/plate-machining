@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor / OS
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.local
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Reference material (photos + OCR dump)
+IMG_*.JPG
+IMG_*.jpg
+extracted_text_*.txt
