@@ -5,6 +5,9 @@ node_modules/
 dist/
 dist-ssr/
 
+# Local database + JWT signing secret
+server/data/
+
 # Logs
 *.log
 npm-debug.log*

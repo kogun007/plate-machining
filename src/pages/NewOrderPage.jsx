@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { ArrowLeft, CheckCircle2, Download, LayoutDashboard } from 'lucide-react';
 import Header from '../components/Header';
 import OrderHeader from '../components/order/OrderHeader';
 import PlateTabs from '../components/order/PlateTabs';
@@ -12,26 +14,67 @@ import ReferenceViewerModal from '../components/ReferenceViewerModal';
 import useOrderDraft, {
   makePlate,
   resolvePlate,
+  orderToDraft,
   COPY_SAME,
   COPY_CUSTOM
 } from '../hooks/useOrderDraft';
 import { calculateMachiningCost, UNITS } from '../utils/costingCalculator';
+import { api } from '../lib/api';
 
-const todayLabel = () =>
-  new Date().toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric'
-  });
+const money = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
+
+const formatDate = (iso) => {
+  const d = new Date(`${iso}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
 
 export default function NewOrderPage() {
-  const { state, dispatch } = useOrderDraft();
+  const { id } = useParams();
+  const isEdit = Boolean(id);
+
+  const { state, dispatch } = useOrderDraft({ persist: !isEdit });
   const { header, unit, plates } = state;
+
+  const [loading, setLoading] = useState(isEdit);
+  const [loadError, setLoadError] = useState('');
+  const [editable, setEditable] = useState(true);
+  const [serverOrder, setServerOrder] = useState(null);
 
   const [errors, setErrors] = useState({});
   const [reviewOpen, setReviewOpen] = useState(false);
   const [specOpen, setSpecOpen] = useState(false);
   const [refOpen, setRefOpen] = useState(false);
+
+  const [busy, setBusy] = useState(false);
+  const [submitError, setSubmitError] = useState('');
+  const [submitted, setSubmitted] = useState(null);
+
+  useEffect(() => {
+    if (!id) return undefined;
+
+    let cancelled = false;
+    setLoading(true);
+    setLoadError('');
+
+    api(`/orders/${id}`)
+      .then((data) => {
+        if (cancelled) return;
+        setServerOrder(data.order);
+        setEditable(data.editable);
+        dispatch({ type: 'LOAD_ORDER', ...orderToDraft(data.order) });
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, dispatch]);
 
   const first = plates[0];
   const active = plates.find((p) => p.id === state.activePlateId) || first;
@@ -59,13 +102,14 @@ export default function NewOrderPage() {
 
   const orderTotal = rows.reduce((sum, row) => sum + row.lineTotal, 0);
 
-  const updatePlate = (id, patch) => dispatch({ type: 'UPDATE_PLATE', id, patch });
+  const updatePlate = (plateId, patch) =>
+    dispatch({ type: 'UPDATE_PLATE', id: plateId, patch });
 
   const handleUnitChange = (nextUnit) => dispatch({ type: 'SET_UNIT', unit: nextUnit });
 
-  const handleApplyPreset = (id) => (presetL, presetB, presetH) => {
+  const handleApplyPreset = (plateId) => (presetL, presetB, presetH) => {
     const factor = UNITS[unit]?.factorToMm || 1;
-    updatePlate(id, {
+    updatePlate(plateId, {
       length: String(parseFloat((presetL / factor).toFixed(2))),
       breadth: String(parseFloat((presetB / factor).toFixed(2))),
       height: String(parseFloat((presetH / factor).toFixed(2)))
@@ -83,9 +127,9 @@ export default function NewOrderPage() {
     setErrors((prev) => ({ ...prev, plates: {} }));
   };
 
-  const handleCopyModeChange = (id, mode) => {
+  const handleCopyModeChange = (plateId, mode) => {
     if (mode === COPY_CUSTOM) {
-      updatePlate(id, {
+      updatePlate(plateId, {
         copyMode: mode,
         material: first.material,
         description: first.description,
@@ -98,7 +142,7 @@ export default function NewOrderPage() {
         quantity: first.quantity
       });
     } else {
-      updatePlate(id, { copyMode: mode });
+      updatePlate(plateId, { copyMode: mode });
     }
   };
 
@@ -125,7 +169,7 @@ export default function NewOrderPage() {
     return next;
   };
 
-  const handleSubmit = () => {
+  const handleReview = () => {
     const next = validate();
     setErrors(next);
 
@@ -136,51 +180,131 @@ export default function NewOrderPage() {
     }
     if (Object.keys(next).length > 0) return;
 
+    setSubmitError('');
     setReviewOpen(true);
   };
 
   const buildPayload = () => ({
-    orderNumber: header.customerOrderNo.trim(),
-    orderDate: new Date().toISOString().slice(0, 10),
-    enteredBy: header.enteredByName.trim(),
+    customerOrderNo: header.customerOrderNo.trim(),
+    enteredByName: header.enteredByName.trim(),
+    orderDate: header.orderDate,
     unit,
-    plates: rows.map((row, index) => ({
-      plate: index + 1,
-      copyMode: row.plate.copyMode,
-      dimensions: {
-        length: row.plate.length,
-        breadth: row.plate.breadth,
-        height: row.plate.height
-      },
-      material: row.resolved.material,
-      description: row.resolved.description,
-      accuracy: row.resolved.accuracy,
-      finish: row.resolved.finish,
-      chamfer: row.resolved.chamfer,
-      grinding: row.resolved.grindingRequired
-        ? { type: row.resolved.grindingType, accuracy: row.resolved.grindingAccuracy }
-        : null,
-      quantity: row.qty,
-      unitPrice: row.costing.totalCost,
-      lineTotal: row.lineTotal,
-      weightKg: row.costing.weightKg,
-      rawDimensionsMm: row.costing.dimensionsRawMm
-    })),
-    orderTotal
+    plates: plates.map((plate) => ({
+      copyMode: plate.copyMode,
+      length: plate.length,
+      breadth: plate.breadth,
+      height: plate.height,
+      material: plate.material,
+      description: plate.description,
+      accuracy: plate.accuracy,
+      finish: plate.finish,
+      chamfer: plate.chamfer,
+      grindingRequired: plate.grindingRequired,
+      grindingType: plate.grindingType,
+      grindingAccuracy: plate.grindingAccuracy,
+      quantity: plate.quantity
+    }))
   });
 
+  const handleSubmit = async () => {
+    setBusy(true);
+    setSubmitError('');
+
+    try {
+      const payload = buildPayload();
+      let orderId = id;
+
+      if (orderId) {
+        await api(`/orders/${orderId}`, { method: 'PATCH', body: payload });
+      } else {
+        const created = await api('/orders', { method: 'POST', body: payload });
+        orderId = created.order.id;
+      }
+
+      const { order } = await api(`/orders/${orderId}/submit`, { method: 'POST' });
+      setSubmitted(order);
+      setReviewOpen(false);
+
+      try {
+        localStorage.removeItem('pm.orderDraft.v1');
+      } catch {
+        /* ignore */
+      }
+    } catch (err) {
+      setSubmitError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const handleDownload = () => {
-    const payload = buildPayload();
+    const payload = submitted
+      ? { ...submitted }
+      : { ...buildPayload(), orderTotal };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `order-${payload.orderNumber || 'draft'}.json`;
+    link.download = `order-${header.customerOrderNo || 'draft'}.json`;
     document.body.appendChild(link);
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
   };
+
+  if (loading) return <div className="page-loading">Loading order…</div>;
+
+  if (submitted) {
+    return (
+      <div className="app-container">
+        <main className="main-content">
+          <div className="glass-panel success-card">
+            <CheckCircle2 size={44} color="var(--accent-emerald)" />
+            <h1>Order submitted</h1>
+            <p className="success-sub">
+              Order {submitted.customerOrderNo} · {formatDate(submitted.orderDate)} · entered by{' '}
+              {submitted.enteredByName}
+            </p>
+
+            <div className="success-number">
+              <span>Our acceptance number</span>
+              <strong>{submitted.acceptanceNo}</strong>
+            </div>
+
+            <div className="success-meta">
+              <div>
+                <span>Plates</span>
+                <strong>{submitted.plates.length}</strong>
+              </div>
+              <div>
+                <span>Total</span>
+                <strong>{money(submitted.total)}</strong>
+              </div>
+              <div>
+                <span>Status</span>
+                <strong>{submitted.status}</strong>
+              </div>
+            </div>
+
+            <div className="success-actions">
+              <button type="button" className="btn-secondary" onClick={handleDownload}>
+                <Download size={15} />
+                <span>Download JSON</span>
+              </button>
+              <Link className="btn-primary" to="/">
+                <LayoutDashboard size={15} />
+                <span>Back to dashboard</span>
+              </Link>
+            </div>
+
+            <p className="success-note">
+              Sending this quote by WhatsApp and email comes in the next phase.
+            </p>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">
@@ -192,20 +316,44 @@ export default function NewOrderPage() {
       />
 
       <main className="main-content">
+        <div className="order-topline">
+          <Link to="/" className="back-link">
+            <ArrowLeft size={14} />
+            Dashboard
+          </Link>
+          <span>
+            {isEdit
+              ? `Editing order ${serverOrder?.acceptanceNo || serverOrder?.customerOrderNo || ''}`
+              : 'New order'}
+          </span>
+        </div>
+
+        {loadError && <div className="notice" style={{ marginBottom: '1rem' }}>{loadError}</div>}
+        {!editable && !loadError && (
+          <div className="notice" style={{ marginBottom: '1rem' }}>
+            This order is locked — payment received or the order has already been processed.
+            You can view it but not change it.
+          </div>
+        )}
+
         <OrderHeader
-          dateLabel={todayLabel()}
+          dateLabel={formatDate(header.orderDate)}
           orderNo={header.customerOrderNo}
           enteredBy={header.enteredByName}
-          onChangeOrderNo={(value) => dispatch({ type: 'SET_HEADER', patch: { customerOrderNo: value } })}
-          onChangeEnteredBy={(value) => dispatch({ type: 'SET_HEADER', patch: { enteredByName: value } })}
+          onChangeOrderNo={(value) =>
+            dispatch({ type: 'SET_HEADER', patch: { customerOrderNo: value } })
+          }
+          onChangeEnteredBy={(value) =>
+            dispatch({ type: 'SET_HEADER', patch: { enteredByName: value } })
+          }
           errors={errors}
         />
 
         <PlateTabs
           plates={plates}
           activeId={active.id}
-          onSelect={(id) => dispatch({ type: 'SET_ACTIVE', id })}
-          onRemove={(id) => dispatch({ type: 'REMOVE_PLATE', id })}
+          onSelect={(plateId) => dispatch({ type: 'SET_ACTIVE', id: plateId })}
+          onRemove={(plateId) => dispatch({ type: 'REMOVE_PLATE', id: plateId })}
         />
 
         <div className="grid-workspace">
@@ -223,7 +371,11 @@ export default function NewOrderPage() {
               onApplyPreset={handleApplyPreset(active.id)}
             />
 
-            <OrderActionsBar onAddPlate={handleAddPlate} onSubmit={handleSubmit} />
+            <OrderActionsBar
+              onAddPlate={handleAddPlate}
+              onSubmit={handleReview}
+              submitDisabled={!editable}
+            />
           </div>
 
           <aside className="order-side">
@@ -247,7 +399,7 @@ export default function NewOrderPage() {
               rows={rows}
               total={orderTotal}
               activeId={active.id}
-              onSelect={(id) => dispatch({ type: 'SET_ACTIVE', id })}
+              onSelect={(plateId) => dispatch({ type: 'SET_ACTIVE', id: plateId })}
             />
           </aside>
         </div>
@@ -255,13 +407,16 @@ export default function NewOrderPage() {
 
       <OrderReviewModal
         isOpen={reviewOpen}
-        onClose={() => setReviewOpen(false)}
+        onClose={() => !busy && setReviewOpen(false)}
         header={header}
-        dateLabel={todayLabel()}
+        dateLabel={formatDate(header.orderDate)}
         unit={unit}
         rows={rows}
         total={orderTotal}
         onDownload={handleDownload}
+        onSubmit={handleSubmit}
+        busy={busy}
+        error={submitError}
       />
 
       <SpecSheetModal

@@ -432,7 +432,7 @@ Admin URL: `/admin/orders`
 
 ## 6. Phased Implementation Roadmap
 
-### Phase 1: Frontend Multi-Plate Ordering Engine (Interactive Local Demo)
+### Phase 1: Frontend Multi-Plate Ordering Engine (Interactive Local Demo) ✅ complete
 *Goal: Implement the complete customer ordering experience without waiting for backend/database setup.*
 1. **Routing Setup:** Install `react-router-dom` and configure routes (`/`, `/order/new`, `/order/:id/edit`, `/admin`).
 2. **State Management (`src/hooks/useOrderDraft.js`):**
@@ -445,7 +445,7 @@ Admin URL: `/admin/orders`
    - `OrderActionsBar.jsx`: Left button ("Add another plate"), right button ("Order complete, please quote").
    - `OrderSummaryModal.jsx`: Itemised breakdown for all configured plates with grand total.
 
-### Phase 2: Customer Dashboard & Proof Upload
+### Phase 2: Customer Dashboard & Proof Upload (dashboard ✅; proof upload pending)
 1. `DashboardPage.jsx`:
    - Hero action grid with buttons 6.1 ("Edit last order"), 6.2 ("Enter new order"), and 6.3 ("Payment sent, attached proof").
    - Dynamic lock status check for button 6.1 based on local storage or API.
@@ -453,7 +453,7 @@ Admin URL: `/admin/orders`
    - File attachment dropzone for payment slips/UTR proofs.
 3. User profile bar in `Header.jsx` showing the logged-in user and company name.
 
-### Phase 3: Backend API, Prisma ORM & Persistence
+### Phase 3: Backend API & Persistence ✅ complete (SQLite via node:sqlite, no Prisma)
 1. Setup `server/` directory with Express, Prisma, and SQLite (or PostgreSQL).
 2. Run database migrations for `User`, `Order`, `Plate`, `Payment`, and `AuditLog`.
 3. Seed sample toolroom customers, clerks, and admin users.

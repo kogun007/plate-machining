@@ -20,27 +20,52 @@ The app is being built up into an online plate-ordering tool — see [`docs/impl
 
 ```bash
 npm install
-npm run dev      # http://localhost:3000
+npm run dev      # web on http://localhost:3000, API on http://localhost:3001
 ```
 
-Build for production:
+The dev script runs both Vite and the Express API (with `--experimental-sqlite`) concurrently. The Vite dev server proxies `/api` to `localhost:3001`.
+
+Build for production (serves the built SPA from the API process):
 
 ```bash
 npm run build
-npm run preview
+npm run start    # NODE_ENV=production, serves dist/ on port 3001
 ```
+
+### Default accounts
+
+On first run the API creates an empty SQLite database at `server/data/app.db` and seeds two accounts:
+
+| Role     | Email            | Password      |
+|----------|------------------|---------------|
+| admin    | `admin@local`    | `Admin@123`   |
+| customer | `customer@local` | `Customer@123`|
+
+Override any of these with `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CUSTOMER_EMAIL`, `CUSTOMER_PASSWORD` (and `JWT_SECRET`, `PORT`) environment variables. `server/data/` is git-ignored and holds the database and JWT signing secret.
 
 ## Project structure
 
 ```
 index.html
 vite.config.js
+package.json
+server/
+  index.js                 Express app, static dist serving, error handler
+  db.js                    SQLite schema, seed, transactions, audit log
+  auth.js                  login/register/logout/me, JWT cookie, guards
+  orders.js                CRUD, repricing, acceptance numbering
 src/
   main.jsx
-  App.jsx                    renders the order page
+  App.jsx                  router + protected routes
   index.css
+  context/
+    AuthContext.jsx         auth state + login/register/logout
+  lib/
+    api.js                 fetch wrapper with credentials
   pages/
-    NewOrderPage.jsx         multi-plate order form and order-level totals
+    LoginPage.jsx           sign-in / register tabs
+    DashboardPage.jsx       3 action buttons + recent orders
+    NewOrderPage.jsx        multi-plate order form, load/edit/submit
   hooks/
     useOrderDraft.js         reducer + localStorage draft, plate helpers
   components/
@@ -59,11 +84,22 @@ src/
       OrderReviewModal.jsx   final review and JSON export
   utils/
     costingCalculator.js     pricing formulas and unit constants
+docs/
+  implementation-plan.md    roadmap and data model
 ```
 
 ## Status
 
-This is **phase 1**: the complete multi-plate order flow runs locally in the browser. There is no backend yet — nothing is saved to a server, and no WhatsApp/email is sent. The review step offers a JSON export of the order. Authentication, database storage, quoting/acceptance numbers and sharing arrive in the next phases described in the implementation plan.
+**Phase 1 (multi-plate order flow) and Phase 2 (backend, login, saved orders) are complete.**
+
+- Authentication: email + password, JWT in an httpOnly cookie, roles `customer | clerk | admin` (clerk is reserved for a future phase).
+- Persistence: SQLite via Node's built-in `node:sqlite` (`DatabaseSync`), no external database or paid service.
+- Orders are saved to the database on submit and receive an acceptance number in the format `PM-YYMM-####`.
+- Orders remain editable while `payment_status = UNPAID` and status is `DRAFT / QUOTED / ACCEPTED`.
+- Customer dashboard: "Edit last order" (locked once processed/paid), "Enter new order", and a "Payment sent, attached proof" card that is disabled until the payments phase.
+- The 3D plate preview and the `three.js` dependency were removed to keep the app lightweight.
+
+Still to come (see `docs/implementation-plan.md`): payment proof upload and verification, quotation PDF, WhatsApp/email dispatch, and the admin back-office panel. The review step still offers a JSON export of the order.
 
 ## Notes
 

@@ -1,0 +1,164 @@
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Layers,
+  LogOut,
+  PencilLine,
+  Plus,
+  Upload,
+  FileText
+} from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { api } from '../lib/api';
+
+const money = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
+
+const dateLabel = (iso) => {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+};
+
+export default function DashboardPage() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [data, setData] = useState({ loading: true, last: null, editable: false, orders: [] });
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([api('/orders/last'), api('/orders')])
+      .then(([last, list]) => {
+        if (cancelled) return;
+        setData({
+          loading: false,
+          last: last.order,
+          editable: last.editable,
+          orders: list.orders
+        });
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setError(err.message);
+        setData((prev) => ({ ...prev, loading: false }));
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
+  return (
+    <div className="app-container">
+      <header className="dash-header">
+        <div className="dash-brand">
+          <Layers size={20} color="var(--accent-cyan)" />
+          <span>Plate Machining</span>
+        </div>
+        <div className="dash-user">
+          <span className="dash-user-name">{user?.name}</span>
+          <button type="button" className="btn-secondary" onClick={handleLogout}>
+            <LogOut size={14} />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </header>
+
+      <main className="main-content">
+        <h1 className="dash-title">Hello, {user?.name?.split(' ')[0] || 'there'}</h1>
+        <p className="dash-subtitle">What would you like to do?</p>
+
+        <div className="dash-actions">
+          <button
+            type="button"
+            className="dash-card"
+            disabled={!data.last || !data.editable}
+            onClick={() => data.last && navigate(`/order/${data.last.id}`)}
+          >
+            <PencilLine size={22} color="var(--accent-cyan)" />
+            <strong>Edit last order</strong>
+            <span>
+              {data.last
+                ? data.editable
+                  ? `Order ${data.last.customerOrderNo}`
+                  : 'Locked — payment received or order processed'
+                : 'No orders yet'}
+            </span>
+          </button>
+
+          <button type="button" className="dash-card primary" onClick={() => navigate('/order/new')}>
+            <Plus size={22} />
+            <strong>Enter new order</strong>
+            <span>Start a fresh multi-plate order</span>
+          </button>
+
+          <button type="button" className="dash-card" disabled title="Available in the payments phase">
+            <Upload size={22} color="var(--accent-emerald)" />
+            <strong>Payment sent, attached proof</strong>
+            <span>Coming in the payments phase</span>
+          </button>
+        </div>
+
+        {error && (
+          <div className="notice" style={{ marginTop: '1.25rem' }}>{error}</div>
+        )}
+
+        <section className="dash-orders">
+          <div className="dash-orders-head">
+            <h2>Recent orders</h2>
+            <span>{data.orders.length} total</span>
+          </div>
+
+          {data.loading ? (
+            <p className="dash-empty">Loading…</p>
+          ) : data.orders.length === 0 ? (
+            <p className="dash-empty">No orders yet. Start with “Enter new order”.</p>
+          ) : (
+            <div className="dash-table-wrap">
+              <table className="dash-table">
+                <thead>
+                  <tr>
+                    <th>Acceptance no.</th>
+                    <th>Order no.</th>
+                    <th>Date</th>
+                    <th>Plates</th>
+                    <th>Total</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.orders.map((order) => (
+                    <tr key={order.id} onClick={() => navigate(`/order/${order.id}`)}>
+                      <td className="mono">{order.acceptanceNo || '—'}</td>
+                      <td>{order.customerOrderNo}</td>
+                      <td>{dateLabel(order.orderDate)}</td>
+                      <td>{order.plateCount}</td>
+                      <td className="mono">{money(order.total)}</td>
+                      <td>
+                        <span className={`status-pill status-${order.status.toLowerCase()}`}>
+                          {order.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <p className="dash-foot">
+          <FileText size={13} /> Orders are saved to the local database.
+        </p>
+      </main>
+    </div>
+  );
+}

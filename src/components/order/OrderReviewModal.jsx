@@ -1,5 +1,5 @@
 import React from 'react';
-import { X, Download, Info } from 'lucide-react';
+import { X, Download, Send } from 'lucide-react';
 import { MATERIALS } from '../../utils/costingCalculator';
 
 const money = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
@@ -12,14 +12,23 @@ export default function OrderReviewModal({
   unit,
   rows,
   total,
-  onDownload
+  onDownload,
+  onSubmit,
+  busy = false,
+  error = ''
 }) {
   if (!isOpen) return null;
 
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={busy ? undefined : onClose}>
       <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-        <button type="button" className="modal-close-btn" onClick={onClose} aria-label="Close">
+        <button
+          type="button"
+          className="modal-close-btn"
+          onClick={onClose}
+          disabled={busy}
+          aria-label="Close"
+        >
           <X size={20} />
         </button>
 
@@ -72,21 +81,23 @@ export default function OrderReviewModal({
           <strong>{money(total)}</strong>
         </div>
 
-        <div className="notice">
-          <Info size={15} />
-          <span>
-            This is a local preview. Saving to the database and sending by WhatsApp/email arrive
-            in the next phase — for now you can download the order as JSON.
-          </span>
-        </div>
+        <p className="review-note">
+          Submitting saves the order, locks in these prices and assigns our acceptance number.
+        </p>
+
+        {error && <div className="field-error">{error}</div>}
 
         <div className="review-actions">
-          <button type="button" className="btn-secondary" onClick={onClose}>
+          <button type="button" className="btn-secondary" onClick={onClose} disabled={busy}>
             Back to order
           </button>
-          <button type="button" className="btn-primary" onClick={onDownload}>
-            <Download size={16} />
-            <span>Download order JSON</span>
+          <button type="button" className="btn-secondary" onClick={onDownload} disabled={busy}>
+            <Download size={15} />
+            <span>JSON</span>
+          </button>
+          <button type="button" className="btn-primary" onClick={onSubmit} disabled={busy}>
+            <Send size={15} />
+            <span>{busy ? 'Submitting…' : 'Submit order'}</span>
           </button>
         </div>
       </div>
