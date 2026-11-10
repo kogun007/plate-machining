@@ -8,7 +8,7 @@
 
 ## 1. Executive Summary & Gap Analysis
 
-The current project is a frontend-only, single-plate interactive calculator (`src/App.jsx`) with live 3D visualization (`three`), parametric pricing formulas (`src/utils/costingCalculator.js`), and a spec sheet modal. It has no routing, authentication, backend, or persistent storage.
+The current project is a frontend-only, single-page multi-plate order form with live pricing (`src/utils/costingCalculator.js`) and a spec sheet modal. It has no routing, authentication, backend, or persistent server storage.
 
 [`AI_prompts_2e.txt`](../AI_prompts_2e.txt) transforms this calculator into an **end-to-end multi-plate ordering portal** for manufacturing customers, customer clerks, and admin teams.
 

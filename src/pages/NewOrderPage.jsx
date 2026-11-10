@@ -6,7 +6,6 @@ import PlateForm from '../components/order/PlateForm';
 import OrderActionsBar from '../components/order/OrderActionsBar';
 import OrderSummary from '../components/order/OrderSummary';
 import OrderReviewModal from '../components/order/OrderReviewModal';
-import PlateViewer3D from '../components/PlateViewer3D';
 import CostBreakdownCard from '../components/CostBreakdownCard';
 import SpecSheetModal from '../components/SpecSheetModal';
 import ReferenceViewerModal from '../components/ReferenceViewerModal';
@@ -228,21 +227,6 @@ export default function NewOrderPage() {
           </div>
 
           <aside className="order-side">
-            <PlateViewer3D
-              length={activeCosting.dimensionsFinishedMm.l}
-              breadth={activeCosting.dimensionsFinishedMm.b}
-              height={activeCosting.dimensionsFinishedMm.h}
-              rawLength={activeCosting.dimensionsRawMm.l}
-              rawBreadth={activeCosting.dimensionsRawMm.b}
-              rawHeight={activeCosting.dimensionsRawMm.h}
-              unit="mm"
-              material={activeResolved.material}
-              chamfer={activeResolved.chamfer}
-              grindingRequired={activeResolved.grindingRequired}
-              grindingType={activeResolved.grindingType}
-              description={activeResolved.description}
-            />
-
             <CostBreakdownCard
               showActions={false}
               costing={activeCosting}

@@ -8,7 +8,6 @@ The app is being built up into an online plate-ordering tool — see [`docs/impl
 
 - **Multi-plate orders** — add any number of plates; each new plate can inherit every parameter from plate 1 or be configured separately
 - **Order header** — customer order number, order date and "order entered by"
-- **Live 3D plate preview** — a simple box view with the finished part and raw blank outline
 - **Unit switching** between mm, cm, inch and m, with automatic dimension conversion
 - **Material selection** – MS, EN8, Aluminium
 - **Machining options** – part description (punch / cavity / back plate), accuracy (1 mm / 0.5 mm / 0.1 mm), finish (milling / shaping), chamfer, grinding (surface / rotary) and grinding accuracy
@@ -48,7 +47,6 @@ src/
     Header.jsx               top bar and unit switcher
     DimensionInputs.jsx      length / breadth / height and presets
     MachiningOptions.jsx     material, accuracy, finish, grinding
-    PlateViewer3D.jsx        simple 3D plate preview
     CostBreakdownCard.jsx    itemised cost for the selected plate
     SpecSheetModal.jsx       printable plate summary
     ReferenceViewerModal.jsx transcribed reference notes
