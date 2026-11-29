@@ -50,7 +50,7 @@ export default function SpecSheetModal({
               <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--accent-cyan)', letterSpacing: '0.1em' }}>
                 TOOLROOM JOB SPECIFICATION SHEET
               </span>
-              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', color: '#ffffff', marginTop: '0.2rem' }}>
+              <h2 style={{ fontFamily: 'var(--font-heading)', fontSize: '1.6rem', color: 'var(--text-primary)', marginTop: '0.2rem' }}>
                 Plate Machining Order #{jobId}
               </h2>
             </div>
@@ -165,7 +165,7 @@ export default function SpecSheetModal({
               </div>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', fontWeight: 800, color: '#ffffff' }}>
+              <div style={{ fontFamily: 'var(--font-heading)', fontSize: '1.75rem', fontWeight: 800, color: 'var(--accent-cyan)' }}>
                 ₹{(costing.totalCost * quantity).toLocaleString('en-IN')}
               </div>
             </div>

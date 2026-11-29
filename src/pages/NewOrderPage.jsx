@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, LayoutDashboard } from 'lucide-react';
 import Header from '../components/Header';
 import OrderHeader from '../components/order/OrderHeader';
@@ -20,6 +20,8 @@ import useOrderDraft, {
 } from '../hooks/useOrderDraft';
 import { calculateMachiningCost, UNITS } from '../utils/costingCalculator';
 import { api } from '../lib/api';
+import { useAuth } from '../context/AuthContext';
+import QuoteShare from '../components/order/QuoteShare';
 
 const money = (value) => `₹${(value || 0).toLocaleString('en-IN')}`;
 
@@ -31,7 +33,10 @@ const formatDate = (iso) => {
 
 export default function NewOrderPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
+  const { user } = useAuth();
+  const customerOrgId = searchParams.get('customer');
 
   const { state, dispatch } = useOrderDraft({ persist: !isEdit });
   const { header, unit, plates } = state;
@@ -49,6 +54,11 @@ export default function NewOrderPage() {
   const [busy, setBusy] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [submitted, setSubmitted] = useState(null);
+
+  useEffect(() => {
+    if (isEdit || !user?.name || header.enteredByName) return;
+    dispatch({ type: 'SET_HEADER', patch: { enteredByName: user.name } });
+  }, [isEdit, user?.name, header.enteredByName, dispatch]);
 
   useEffect(() => {
     if (!id) return undefined;
@@ -189,6 +199,9 @@ export default function NewOrderPage() {
     enteredByName: header.enteredByName.trim(),
     orderDate: header.orderDate,
     unit,
+    ...(user?.role === 'admin' && !isEdit && customerOrgId
+      ? { customerOrgId }
+      : {}),
     plates: plates.map((plate) => ({
       copyMode: plate.copyMode,
       length: plate.length,
@@ -279,9 +292,7 @@ export default function NewOrderPage() {
               </Link>
             </div>
 
-            <p className="success-note">
-              Sending this quote by WhatsApp and email comes in the next phase.
-            </p>
+            <QuoteShare order={submitted} user={user} />
           </div>
         </main>
       </div>

@@ -130,7 +130,7 @@ export default function CostBreakdownCard({
                 onClick={() => onChangeQuantity(q)}
                 style={{
                   background: qty === q ? 'var(--accent-cyan)' : 'var(--bg-elevated)',
-                  color: qty === q ? '#051424' : 'var(--text-primary)',
+                  color: qty === q ? '#ffffff' : 'var(--text-primary)',
                   border: '1px solid var(--border-subtle)',
                   borderRadius: 'var(--radius-sm)',
                   padding: '0.2rem 0.6rem',

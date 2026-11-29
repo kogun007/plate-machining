@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  FileText,
   Layers,
   LogOut,
+  MessageCircle,
   PencilLine,
   Plus,
-  Upload,
-  FileText
+  ShieldCheck,
+  Upload
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { api } from '../lib/api';
@@ -22,12 +24,19 @@ const dateLabel = (iso) => {
 };
 
 export default function DashboardPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateUser } = useAuth();
   const navigate = useNavigate();
 
   const [data, setData] = useState({ loading: true, last: null, editable: false, orders: [] });
   const [error, setError] = useState('');
   const [proofOpen, setProofOpen] = useState(false);
+  const [phone, setPhone] = useState(user?.phone || '');
+  const [contactBusy, setContactBusy] = useState(false);
+  const [contactMessage, setContactMessage] = useState('');
+
+  useEffect(() => {
+    setPhone(user?.phone || '');
+  }, [user?.phone]);
 
   const load = () => {
     setData((prev) => ({ ...prev, loading: true }));
@@ -54,6 +63,20 @@ export default function DashboardPage() {
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
+  };
+
+  const savePhone = async () => {
+    setContactBusy(true);
+    setContactMessage('');
+    try {
+      const data = await api('/auth/me', { method: 'PATCH', body: { phone } });
+      updateUser(data.user);
+      setContactMessage('Saved — WhatsApp quote sharing is ready.');
+    } catch (err) {
+      setContactMessage(err.message);
+    } finally {
+      setContactBusy(false);
+    }
   };
 
   return (
@@ -105,7 +128,37 @@ export default function DashboardPage() {
             <strong>Payment sent, attached proof</strong>
             <span>{data.last ? `Attach receipt for ${data.last.acceptanceNo || data.last.customerOrderNo}` : 'No orders yet'}</span>
           </button>
+
+          {user?.role === 'admin' && (
+            <button type="button" className="dash-card" onClick={() => navigate('/admin/orders')}>
+              <ShieldCheck size={22} color="var(--accent-purple)" />
+              <strong>Admin · all orders</strong>
+              <span>Approve payments, set status and manage orders</span>
+            </button>
+          )}
         </div>
+
+        <section className="glass-panel contact-panel">
+          <div>
+            <MessageCircle size={18} color="var(--accent-emerald)" />
+            <strong>WhatsApp number for quotations</strong>
+            <p>Used to pre-fill the quote after you submit an order. Your login email is used for email quotes.</p>
+          </div>
+          <div className="contact-panel-actions">
+            <input
+              className="text-input"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="e.g. 919876543210"
+              aria-label="WhatsApp number"
+            />
+            <button type="button" className="btn-secondary" onClick={savePhone} disabled={contactBusy}>
+              {contactBusy ? 'Saving…' : 'Save number'}
+            </button>
+          </div>
+          {contactMessage && <div className="contact-message">{contactMessage}</div>}
+        </section>
 
         {error && (
           <div className="notice" style={{ marginTop: '1.25rem' }}>{error}</div>

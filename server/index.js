@@ -7,6 +7,7 @@ import { db, seedIfEmpty } from './db.js';
 import authRouter from './auth.js';
 import ordersRouter from './orders.js';
 import paymentsRouter from './payments.js';
+import adminRouter from './admin.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT) || 3001;
@@ -24,6 +25,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', authRouter);
 app.use('/api/orders', ordersRouter);
+app.use('/api/admin', adminRouter);
 app.use('/api', paymentsRouter);
 
 // Serve the built front end when it exists (single-process production mode).

@@ -4,6 +4,8 @@
 > **Target Codebase:** Plate Machining Cost Estimator (React 18 + Vite 5 SPA)  
 > **Target Architecture:** Modern Full-Stack Portal (React SPA + Express API + Prisma ORM + PostgreSQL/SQLite + WhatsApp & Email Integrations)
 
+> **MVP update:** Phases 1–3 are implemented with Express + built-in SQLite (no Prisma/Postgres). Quotations are shared through free `wa.me` and `mailto:` links built in the browser, so no paid WhatsApp/email provider is required. The admin panel, payment approval and status transitions are live at `/admin/orders`.
+
 ---
 
 ## 1. Executive Summary & Gap Analysis
@@ -35,7 +37,7 @@ CURRENT STATE (Single-Plate Estimator)          TARGET STATE (Online Plate Order
 | **C4** | If customer selects 3.2, form reveals all parameters. | Conditional rendering: clicking 3.2 reveals full `MachiningOptions` panel for that specific plate. | `src/components/order/PlateForm.jsx`, `src/components/MachiningOptions.jsx` |
 | **C5** | Clicking 1.2 sends full plate list with chosen options + quote for each plate via **WhatsApp** and **Email** (with order no, date, our acceptance no); saves to database. | Backend quotation engine: snapshots line items, creates unique Order Acceptance No (`ACC-YYYYMM-XXXX`), writes to DB, renders PDF quote, sends WhatsApp (Cloud API/Twilio/`wa.me`) and Email (Nodemailer/Resend). | `server/controllers/orderController.js`, `server/services/quotationPdf.js`, `server/services/notifier.js` |
 | **C6** | Customer landing page shows **3 buttons**:<br>• **6.1** "Edit last order" (until payment/processed)<br>• **6.2** "Enter new order"<br>• **6.3** "Payment sent, attached proof" | Customer Dashboard (`DashboardPage.jsx`). Button 6.1 resolves to the most recent editable order (disabled with explanation if processed/paid). Button 6.2 opens new order. Button 6.3 opens proof upload modal. | `src/pages/DashboardPage.jsx`, `src/components/order/PaymentProofModal.jsx` |
-| **A1** | Admin panel: table of all orders with payment status & order status in descending order (newest first) with full CRUD. | Admin Orders Portal (`AdminOrdersPage.jsx`). Descending date sorting, status filters, payment verification, order inspection, status transition, editing, and soft-delete. | `src/pages/admin/AdminOrdersPage.jsx`, `src/components/admin/OrdersTable.jsx` |
+| **A1** | Admin panel: table of all orders with payment status & order status in descending order (newest first) with full CRUD. | Admin Orders Portal (`AdminOrdersPage.jsx`). Descending date sorting, status filters, payment approval, order inspection, status transition, editing, and soft-delete. | `src/pages/admin/AdminOrdersPage.jsx`, `src/components/admin/OrdersTable.jsx` |
 
 ---
 
@@ -394,7 +396,7 @@ Admin URL: `/admin/orders`
 - **Read:** Click any row to view full plate breakdown, 3D render preview, customer contact info, and attached payment proofs.
 - **Update:**
   - Status switcher modal: transition order through workshop stages.
-  - Payment verifier: review uploaded receipt image, verify payment, mark as `PAID`.
+  - Payment approver: review uploaded receipt image, approve payment, mark as `PAID`.
   - Edit order: modify plate dimensions or tolerances if customer calls to make adjustments prior to machining.
 - **Delete:** Soft delete orders (`deletedAt != null`) with confirmation prompt.
 

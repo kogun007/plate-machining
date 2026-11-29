@@ -11,9 +11,8 @@ export default function Header({
   return (
     <header
       style={{
-        borderBottom: '1px solid var(--border-subtle)',
-        background: 'rgba(10, 13, 20, 0.92)',
-        backdropFilter: 'blur(16px)',
+        borderBottom: '2px solid var(--border-strong)',
+        background: 'var(--bg-card)',
         position: 'sticky',
         top: 0,
         zIndex: 50
@@ -37,13 +36,12 @@ export default function Header({
             style={{
               width: 42,
               height: 42,
-              borderRadius: 'var(--radius-md)',
-              background: 'linear-gradient(135deg, rgba(56, 189, 248, 0.2) 0%, rgba(2, 132, 199, 0.4) 100%)',
-              border: '1px solid var(--accent-cyan)',
+              background: 'var(--accent-cyan-glow)',
+              border: '2px solid var(--accent-cyan)',
+              borderRadius: 'var(--radius-sm)',
               display: 'flex',
               alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: '0 0 16px rgba(56, 189, 248, 0.25)'
+              justifyContent: 'center'
             }}
           >
             <Layers size={22} color="var(--accent-cyan)" />
@@ -56,7 +54,7 @@ export default function Header({
                   fontSize: '1.25rem',
                   fontWeight: 800,
                   letterSpacing: '0.01em',
-                  color: '#ffffff'
+                  color: 'var(--text-primary)'
                 }}
               >
                 Plate Machining Online Order
@@ -101,7 +99,7 @@ export default function Header({
                 onClick={() => onUnitChange(u)}
                 style={{
                   background: unit === u ? 'var(--accent-cyan)' : 'transparent',
-                  color: unit === u ? '#051424' : 'var(--text-secondary)',
+                  color: unit === u ? '#ffffff' : 'var(--text-secondary)',
                   border: 'none',
                   borderRadius: 'var(--radius-sm)',
                   padding: '0.3rem 0.65rem',

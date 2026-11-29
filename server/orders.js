@@ -52,12 +52,20 @@ const serializeOrder = (order) => ({
   createdAt: order.created_at,
   updatedAt: order.updated_at,
   plateCount: order.plate_count,
+  customerName: order.customer_name || null,
+  customerPhone: order.customer_phone || null,
+  customerEmail: order.customer_email || null,
   plates: order.plates ? order.plates.map(serializePlate) : undefined
 });
 
 function fetchOrder(id) {
   const order = db
-    .prepare('SELECT * FROM orders WHERE id = ? AND deleted_at IS NULL')
+    .prepare(
+      `SELECT o.*, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email
+       FROM orders o
+       LEFT JOIN customer_orgs c ON c.id = o.customer_org_id
+       WHERE o.id = ? AND o.deleted_at IS NULL`
+    )
     .get(id);
   if (!order) return null;
   order.plates = db
@@ -195,14 +203,19 @@ router.get('/', (req, res) => {
   const rows = isAdmin
     ? db
         .prepare(
-          `SELECT o.*, (SELECT COUNT(*) FROM plates p WHERE p.order_id = o.id) AS plate_count
-           FROM orders o WHERE o.deleted_at IS NULL ORDER BY o.created_at DESC`
+          `SELECT o.*, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email,
+                  (SELECT COUNT(*) FROM plates p WHERE p.order_id = o.id) AS plate_count
+           FROM orders o
+           LEFT JOIN customer_orgs c ON c.id = o.customer_org_id
+           WHERE o.deleted_at IS NULL ORDER BY o.created_at DESC`
         )
         .all()
     : db
         .prepare(
-          `SELECT o.*, (SELECT COUNT(*) FROM plates p WHERE p.order_id = o.id) AS plate_count
+          `SELECT o.*, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email,
+                  (SELECT COUNT(*) FROM plates p WHERE p.order_id = o.id) AS plate_count
            FROM orders o
+           LEFT JOIN customer_orgs c ON c.id = o.customer_org_id
            WHERE o.deleted_at IS NULL AND o.customer_org_id = ?
            ORDER BY o.created_at DESC`
         )
@@ -214,9 +227,11 @@ router.get('/', (req, res) => {
 router.get('/last', (req, res) => {
   const order = db
     .prepare(
-      `SELECT * FROM orders
-       WHERE deleted_at IS NULL AND customer_org_id = ?
-       ORDER BY created_at DESC LIMIT 1`
+      `SELECT o.*, c.name AS customer_name, c.phone AS customer_phone, c.email AS customer_email
+       FROM orders o
+       LEFT JOIN customer_orgs c ON c.id = o.customer_org_id
+       WHERE o.deleted_at IS NULL AND o.customer_org_id = ?
+       ORDER BY o.created_at DESC LIMIT 1`
     )
     .get(req.user.customer_org_id);
 
@@ -333,5 +348,14 @@ router.delete('/:id', requireRole('admin'), (req, res) => {
   audit(order.id, req.user.id, 'ORDER_DELETED', null);
   res.json({ ok: true });
 });
+
+export {
+  fetchOrder,
+  isEditable,
+  nextAcceptanceNo,
+  parseOrderInput,
+  serializeOrder,
+  writePlates
+};
 
 export default router;

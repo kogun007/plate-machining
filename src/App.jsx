@@ -4,12 +4,19 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import LoginPage from './pages/LoginPage';
 import DashboardPage from './pages/DashboardPage';
 import NewOrderPage from './pages/NewOrderPage';
+import AdminOrdersPage from './pages/AdminOrdersPage';
 
 function Protected({ children }) {
   const { user, loading } = useAuth();
 
   if (loading) return <div className="page-loading">Loading…</div>;
   if (!user) return <Navigate to="/login" replace />;
+  return children;
+}
+
+function AdminOnly({ children }) {
+  const { user } = useAuth();
+  if (user?.role !== 'admin') return <Navigate to="/" replace />;
   return children;
 }
 
@@ -40,6 +47,17 @@ export default function App() {
             element={
               <Protected>
                 <NewOrderPage />
+              </Protected>
+            }
+          />
+          <Route path="/admin" element={<Navigate to="/admin/orders" replace />} />
+          <Route
+            path="/admin/orders"
+            element={
+              <Protected>
+                <AdminOnly>
+                  <AdminOrdersPage />
+                </AdminOnly>
               </Protected>
             }
           />
